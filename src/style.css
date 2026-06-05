@@ -1,0 +1,277 @@
+/* 단순하고 직관적으로. 로그인 없이도 일회성으로 사용가능하도록 설계한 것이므로 복잡한 스타일링은 지양한다. */
+
+/* ─── 전역 초기화 ─────────────────────────────────────────────────────────────
+   브라우저마다 기본 margin/padding이 다르기 때문에 0으로 통일.
+   box-sizing: border-box → padding/border가 width 안에 포함되어 계산이 직관적.
+*/
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+/* 페이지 전체를 세로·가로 중앙 정렬 */
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  background: #f5f5f5;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ─── 공통 레이아웃 ─────────────────────────────────────────────────────────── */
+
+/* 모든 화면(업로드/카드/결과)이 공유하는 중앙 컨테이너 */
+.container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;            /* 자식 요소들 사이의 세로 간격 */
+  padding: 32px 16px;
+  width: 100%;
+  max-width: 520px;     /* 너무 넓어지지 않도록 최대 너비 제한 */
+}
+
+h1 {
+  font-size: 1.6rem;
+  font-weight: 700;
+  color: #111;
+}
+
+.subtitle {
+  color: #666;
+  text-align: center;
+  line-height: 1.5;
+}
+
+/* ─── 업로드 화면 ─────────────────────────────────────────────────────────────
+   <label>로 <input type="file">를 감싸서 버튼처럼 보이게 만든 패턴.
+*/
+.upload-btn {
+  display: inline-block;
+  padding: 12px 32px;
+  background: #111;
+  color: #fff;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 1rem;
+  font-weight: 500;
+  transition: background 0.15s;
+}
+
+.upload-btn:hover {
+  background: #333;
+}
+
+/* JSON 파일 형식 예시를 보여주는 박스 */
+.format-hint {
+  width: 100%;
+}
+
+.format-hint-title {
+  font-size: 0.8rem;
+  color: #888;
+  margin-bottom: 6px;
+}
+
+.format-hint pre {
+  background: #e8e8e8;
+  padding: 12px 16px;
+  border-radius: 6px;
+  font-size: 0.85rem;
+  color: #444;
+  line-height: 1.6;
+}
+
+/* ─── 진행률 표시 ─────────────────────────────────────────────────────────── */
+
+.progress {
+  width: 100%;
+}
+
+.progress-text {
+  text-align: right;
+  font-size: 0.9rem;
+  color: #555;
+  margin-bottom: 6px;
+}
+
+/* 회색 배경 바 */
+.progress-bar {
+  width: 100%;
+  height: 6px;
+  background: #ddd;
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+/* 진행된 만큼 채워지는 검정 바. App.jsx에서 인라인 width를 계산해서 넘겨줌. */
+.progress-fill {
+  height: 100%;
+  background: #111;
+  border-radius: 3px;
+  transition: width 0.3s ease;  /* 다음 카드로 넘어갈 때 부드럽게 늘어남 */
+}
+
+/* ─── 플래시카드 (3D 뒤집기 애니메이션) ────────────────────────────────────
+   원리:
+   1. .card-container에 perspective를 주면 자식 요소의 3D 변환이 입체적으로 보임.
+   2. .card는 transform-style: preserve-3d 로 자식(.card-front, .card-back)도 3D 공간에 유지.
+   3. .card.flipped 가 되면 rotateY(180deg) → 카드 전체가 Y축 기준으로 뒤집힘.
+   4. .card-front와 .card-back 모두 backface-visibility: hidden → 뒷면이 앞을 향할 때 보이지 않음.
+   5. .card-back은 처음부터 rotateY(180deg) 되어 있으므로, 카드가 뒤집히면 정방향으로 보임.
+*/
+.card-container {
+  perspective: 1200px;    /* 값이 클수록 3D 효과가 약해져 더 자연스러움 */
+  cursor: pointer;
+  width: 100%;
+}
+
+.card {
+  width: 100%;
+  height: 220px;
+  position: relative;
+  transform-style: preserve-3d;
+  transition: transform 0.45s ease;  /* 뒤집히는 속도 */
+}
+
+/* isFlipped=true 일 때 App.jsx에서 'flipped' 클래스를 추가함 */
+.card.flipped {
+  transform: rotateY(180deg);
+}
+
+/* 앞면과 뒷면 공통 스타일 */
+.card-front,
+.card-back {
+  position: absolute;
+  inset: 0;                      /* top/right/bottom/left: 0 의 단축 표기 */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 14px;
+  backface-visibility: hidden;   /* 이 면이 뒤를 향할 때 숨김 */
+  font-size: 2rem;
+  font-weight: 700;
+  padding: 24px;
+  text-align: center;
+  background: #fff;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.1);
+}
+
+/* 뒷면은 처음부터 뒤집혀(180deg) 있어서 카드가 뒤집힐 때 정방향으로 보임 */
+.card-back {
+  transform: rotateY(180deg);
+  background: #f0f0f0;
+  color: #333;
+}
+
+/* 카드 아래의 "클릭하여 뒤집기" 힌트 문구 */
+.flip-hint {
+  text-align: center;
+  color: #bbb;
+  font-size: 0.82rem;
+  margin-top: 10px;
+}
+
+/* ─── 알아요 / 몰라요 버튼 ─────────────────────────────────────────────── */
+
+.answer-btns {
+  display: flex;
+  gap: 16px;
+  width: 100%;
+}
+
+/* 버튼 공통 스타일 */
+.btn {
+  flex: 1;
+  padding: 14px;
+  border: none;
+  border-radius: 10px;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  background: #e8e8e8;
+  color: #333;
+  transition: background 0.15s;
+  text-align: center;
+}
+
+.btn:hover {
+  background: #d5d5d5;
+}
+
+/* "알아요": 눈에 띄는 검정 버튼 */
+.btn-correct {
+  background: #111;
+  color: #fff;
+}
+
+.btn-correct:hover {
+  background: #333;
+}
+
+/* "몰라요": 외곽선만 있는 연한 버튼 */
+.btn-wrong {
+  background: #fff;
+  border: 2px solid #ddd;
+  color: #888;
+}
+
+.btn-wrong:hover {
+  background: #f5f5f5;
+}
+
+/* ─── 결과 화면 ─────────────────────────────────────────────────────────── */
+
+.result-text {
+  font-size: 1.1rem;
+  color: #444;
+  text-align: center;
+  line-height: 1.8;
+}
+
+.correct-count {
+  color: #2a7a2a;
+  font-weight: 700;
+}
+
+.wrong-count {
+  color: #c0392b;
+  font-weight: 700;
+}
+
+/* 결과 화면의 버튼들을 세로로 나열 */
+.btn-group {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+}
+
+.btn-primary {
+  background: #111;
+  color: #fff;
+}
+
+.btn-primary:hover {
+  background: #333;
+}
+
+/* "새 파일 업로드": <label>이지만 버튼처럼 보이도록 */
+.btn-secondary {
+  color: #555;
+  display: block;
+}
+
+/* ─── 오답 복습 모드 배지 ─────────────────────────────────────────────────── */
+
+.mode-badge {
+  background: #fff8e1;
+  color: #856404;
+  padding: 4px 14px;
+  border-radius: 20px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  border: 1px solid #ffe082;
+}
